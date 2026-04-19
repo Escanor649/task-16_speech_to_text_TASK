@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoxScribe AI | Speech Recognition</title>
+    <style>
+        :root {
+            --bg-dark: #121212;
+            --card-bg: #1e1e24;
+            --text-main: #f8f9fa;
+            --text-muted: #adb5bd;
+            --accent-red: #e63946;
+            --accent-hover: #d62828;
+            --border: #343a40;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 600px;
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            border: 1px solid var(--border);
+            box-sizing: border-box;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 20px;
+        }
+
+        .title-area h1 {
+            margin: 0;
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .title-area p {
+            margin: 5px 0 0;
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 20px;
+            background: #2b2b36;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-muted);
+            transition: all 0.3s ease;
+        }
+
+        .status-badge.listening {
+            color: var(--accent-red);
+            background: rgba(230, 57, 70, 0.1);
+            border: 1px solid rgba(230, 57, 70, 0.3);
+        }
+
+        .pulse-dot {
+            width: 10px;
+            height: 10px;
+            background-color: var(--text-muted);
+            border-radius: 50%;
+        }
+
+        .status-badge.listening .pulse-dot {
+            background-color: var(--accent-red);
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(230, 57, 70, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(230, 57, 70, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(230, 57, 70, 0); }
+        }
+
+        .transcript-box {
+            width: 100%;
+            height: 200px;
+            background: #121212;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            box-sizing: border-box;
+            font-size: 16px;
+            line-height: 1.6;
+            color: var(--text-main);
+            overflow-y: auto;
+            margin-bottom: 25px;
+            position: relative;
+        }
+
+        .interim-text {
+            color: var(--text-muted);
+            font-style: italic;
+        }
+
+        .placeholder-text {
+            color: #495057;
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            pointer-events: none;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+        }
+
+        button {
+            flex: 1;
+            padding: 14px;
+            border-radius: 8px;
+            border: none;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-record {
+            background-color: var(--accent-red);
+            color: white;
+        }
+
+        .btn-record:hover { background-color: var(--accent-hover); }
+        
+        .btn-stop {
+            background-color: #2b2b36;
+            color: var(--text-main);
+            border: 1px solid var(--border);
+        }
+
+        .btn-stop:hover { background-color: #343a40; }
+        .btn-stop:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .btn-action {
+            flex: 0.5;
+            background-color: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+        }
+        .btn-action:hover { color: white; border-color: #6c757d; }
+
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <div class="header">
+            <div class="title-area">
+                <h1>🎙️ VoxScribe AI</h1>
+                <p>Real-Time Neural Speech-to-Text Engine</p>
+            </div>
+            <div class="status-badge" id="statusBadge">
+                <div class="pulse-dot"></div>
+                <span id="statusText">Standby</span>
+            </div>
+        </div>
+
+        <div class="transcript-box" id="transcriptBox">
+            <span class="placeholder-text" id="placeholder">Tap 'Start Dictation' and begin speaking...</span>
+            <span id="finalText"></span>
+            <span class="interim-text" id="interimText"></span>
+        </div>
+
+        <div class="controls">
+            <button class="btn-record" id="startBtn" onclick="startRecording()">Start Dictation</button>
+            <button class="btn-stop" id="stopBtn" onclick="stopRecording()" disabled>Stop</button>
+            <button class="btn-action" onclick="copyText()">Copy</button>
+            <button class="btn-action" onclick="clearText()">Clear</button>
+        </div>
+    </div>
+
+    <script>
+
+        window.SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const statusBadge = document.getElementById('statusBadge');
+        const statusText = document.getElementById('statusText');
+        const finalTextSpan = document.getElementById('finalText');
+        const interimTextSpan = document.getElementById('interimText');
+        const placeholder = document.getElementById('placeholder');
+        const transcriptBox = document.getElementById('transcriptBox');
+
+        let recognition;
+        let isRecording = false;
+        let finalTranscript = '';
+
+        if (!window.SpeechRecognition) {
+            alert("Your browser does not support the Web Speech API. Please use Google Chrome or Microsoft Edge.");
+        } else {
+            recognition = new SpeechRecognition();
+            recognition.continuous = true;
+            recognition.interimResults = true;
+            recognition.lang = 'en-US';
+            recognition.onstart = function() {
+                isRecording = true;
+                startBtn.disabled = true;
+                stopBtn.disabled = false;
+                statusBadge.classList.add('listening');
+                statusText.innerText = 'Listening...';
+                placeholder.style.display = 'none';
+            };
+
+            recognition.onresult = function(event) {
+                let interimTranscript = '';
+
+                for (let i = event.resultIndex; i < event.results.length; ++i) {
+                    if (event.results[i].isFinal) {
+                        finalTranscript += event.results[i][0].transcript + ' ';
+                    } else {
+                        interimTranscript += event.results[i][0].transcript;
+                    }
+                }
+
+                finalTextSpan.innerHTML = finalTranscript;
+                interimTextSpan.innerHTML = interimTranscript;
+                transcriptBox.scrollTop = transcriptBox.scrollHeight;
+            };
+
+            recognition.onerror = function(event) {
+                console.error("Speech Recognition Error: ", event.error);
+                stopRecording();
+                if (event.error === 'not-allowed') {
+                    alert("Microphone access was denied. Please allow microphone permissions in your browser settings.");
+                }
+            };
+
+            recognition.onend = function() {
+                if (isRecording) {
+                    recognition.start();
+                } else {
+                    statusBadge.classList.remove('listening');
+                    statusText.innerText = 'Standby';
+                    startBtn.disabled = false;
+                    stopBtn.disabled = true;
+                    interimTextSpan.innerHTML = '';
+                }
+            };
+        }
+
+        function startRecording() {
+            if (recognition) {
+                recognition.start();
+            }
+        }
+
+        function stopRecording() {
+            if (recognition) {
+                isRecording = false;
+                recognition.stop();
+            }
+        }
+
+        function clearText() {
+            finalTranscript = '';
+            finalTextSpan.innerHTML = '';
+            interimTextSpan.innerHTML = '';
+            if (!isRecording) placeholder.style.display = 'block';
+        }
+
+        function copyText() {
+            if (finalTranscript.trim() === '') return;
+            navigator.clipboard.writeText(finalTranscript).then(() => {
+                alert("Transcription copied to clipboard!");
+            });
+        }
+    </script>
+</body>
+</html>
